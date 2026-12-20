@@ -110,7 +110,7 @@ fn stress_5000_indonesian_students_by_5000_photos_with_common_name_clusters() {
         matched_count, match_elapsed, sug_elapsed
     );
     assert!(
-        sug_elapsed.as_secs_f64() < 2.0,
+        sug_elapsed.as_secs_f64() < if cfg!(debug_assertions) { 10.0 } else { 2.0 },
         "50-row suggestions took too long: {:?}",
         sug_elapsed
     );

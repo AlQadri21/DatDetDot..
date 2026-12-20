@@ -1,0 +1,13 @@
+{
+  "name": "datdetdot-windows",
+  "version": "2.2.0",
+  "private": true,
+  "description": "DatDetDot Desktop — Cocokkan nama Excel & foto untuk Data Merge Adobe InDesign",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build --bundles nsis"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

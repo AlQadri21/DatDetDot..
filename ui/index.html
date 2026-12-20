@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>DatDetDot — Pasangkan Nama Excel &amp; Foto untuk InDesign</title>
+    <link rel="stylesheet" href="fonts/fonts.css" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="masthead">
+        <div class="mast-row">
+          <div class="mast-main">
+            <h1 class="logo"><span class="shiny-text">DatDetDot</span><span class="logo-dots" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+            <span class="subhead">Pasangkan Excel &amp; foto ke <code>_merge.txt</code> InDesign secara otomatis</span>
+          </div>
+          <div class="mast-eye" aria-hidden="true"><div id="eyeTracker"></div></div>
+        </div>
+      </header>
+
+      <!-- Kartu kontrol utama: dropzone besar saat kosong, otomatis menciut 1 baris saat data & foto sudah dimuat -->
+      <section class="card control-card" id="controlCard" aria-label="Sumber data dan aksi utama">
+        <!-- Mode 1: Dropzone penuh (awal / salah satu belum dipilih) -->
+        <div class="grid2" id="fullDropGrid">
+          <div class="drop-wrap" id="wrapExcel">
+            <div class="drop-tag">
+              <span>1 · File Data (Excel / CSV / TXT)</span>
+              <span class="st" id="stExcel">belum dipilih</span>
+            </div>
+            <div class="drop" id="dropExcel" role="button" tabindex="0" aria-label="Pilih file Excel, CSV, atau TXT">
+              <div class="big">Pilih file data atau seret ke sini</div>
+              <div class="small">.xlsx · .xls · .xlsm · .csv · .txt</div>
+              <div class="fname hidden" id="excelName"></div>
+            </div>
+            <div class="load-slot" id="excelLoading"></div>
+            <div class="sub-controls hidden" id="excelMetaBar">
+              <div class="inline-select hidden" id="sheetField">
+                <label for="sheetSel">Sheet</label>
+                <select id="sheetSel"></select>
+              </div>
+              <button class="btn sm" id="btnColumns" type="button">Kolom…</button>
+              <span class="col-summary" id="colSummary"></span>
+            </div>
+          </div>
+
+          <div class="drop-wrap" id="wrapFoto">
+            <div class="drop-tag">
+              <span>2 · Folder Foto</span>
+              <span class="st" id="stFoto">belum dipilih</span>
+            </div>
+            <div class="drop" id="dropFoto" role="button" tabindex="0" aria-label="Pilih folder foto">
+              <div class="big">Pilih folder foto atau seret ke sini</div>
+              <div class="small">JPG · PNG · TIF · PSD · WEBP · JFIF · Subfolder otomatis</div>
+              <div class="fname hidden" id="fotoName"></div>
+            </div>
+            <div class="load-slot" id="fotoLoading"></div>
+            <div class="sub-controls">
+              <button class="btn sm ghost" id="btnFiles" type="button">Atau pilih file foto satu-satu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 2: Bar file ringkas 1 baris saat Excel & folder foto sudah terisi (hemat ~170px!) -->
+        <div class="compact-bar hidden" id="compactFileBar">
+          <div class="cb-slot">
+            <span class="cb-tag">Data</span>
+            <span class="cb-name" id="cbExcelName"></span>
+            <div class="inline-select hidden" id="cbSheetField">
+              <select id="cbSheetSel" aria-label="Pilih sheet"></select>
+            </div>
+            <button class="btn xs ghost" id="cbBtnColumns" type="button">Kolom…</button>
+            <button class="btn xs" id="cbChangeExcel" type="button">Ganti</button>
+          </div>
+          <span class="cb-sep" aria-hidden="true"></span>
+          <div class="cb-slot">
+            <span class="cb-tag">Foto</span>
+            <span class="cb-name" id="cbFotoName"></span>
+            <button class="btn xs" id="cbChangeFoto" type="button">Ganti</button>
+            <button class="btn xs ghost" id="cbPickFiles" type="button" title="Pilih file foto satu-satu">Pilih file</button>
+          </div>
+        </div>
+        <div class="load-slot compact-loader hidden" id="compactLoading"></div>
+
+        <!-- Bar aksi 1 baris -->
+        <div class="action-bar">
+          <div class="date-ctl" id="dateFormatWrap">
+            <label for="dateTplSel">Format tgl</label>
+            <select id="dateTplSel" aria-label="Format tanggal lahir"></select>
+          </div>
+          <div class="action-btns">
+            <button class="btn primary" id="btnOpenResult" type="button" disabled>Buka hasil</button>
+            <button class="btn" id="btnRerun" type="button" disabled title="Baca ulang Excel dan folder foto dari disk lalu simpan ulang _merge.txt">↻ Proses ulang</button>
+            <button class="btn" id="btnAllData" type="button" disabled>Semua data</button>
+            <button class="btn" id="btnAdvToggle" type="button" aria-expanded="false" aria-controls="advDrawer">Opsi lanjutan ▾</button>
+            <button class="btn ghost hidden" id="btnReset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <!-- Strip status tersimpan otomatis / peringatan file terkunci -->
+        <div class="save-strip hidden" id="saveStrip" role="status">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span class="save-msg" id="saveStripMsg"></span>
+          <button class="btn sm hidden" id="btnRetrySave" type="button">Coba tulis lagi</button>
+        </div>
+
+        <!-- Strip peringatan format WEBP/JFIF/BMP terlihat langsung tanpa buka drawer -->
+        <div class="fmt-banner hidden" id="fmtBanner" role="status">
+          <span class="fmt-text" id="fmtBannerMsg"></span>
+          <button class="btn sm" id="btnQuickZip" type="button">Buat paket ZIP</button>
+        </div>
+
+        <!-- Banner peringatan bug tanggal tertukar Excel US -->
+        <div class="swap-banner hidden" id="swapBanner" role="alert">
+          <div class="swap-text">
+            <strong>⚠ Tanggal dicurigai tertukar:</strong>
+            <span id="swapBannerMsg">Sebagian tanggal di Excel kemungkinan tertukar hari↔bulan (format US). Cek dulu ke data asli.</span>
+          </div>
+          <label class="swap-check">
+            <input type="checkbox" id="chkSwapDate" />
+            <span>Tukar hari↔bulan</span>
+          </label>
+        </div>
+
+        <!-- Drawer Opsi Lanjutan (tertutup default agar layar utama simpel) -->
+        <div class="adv-drawer hidden" id="advDrawer">
+          <div class="adv-grid">
+            <div class="adv-col">
+              <div class="adv-title">Foto pengganti (opsional)</div>
+              <label class="out-check">
+                <input type="checkbox" id="phEnable" />
+                <span>Isi baris tanpa foto dengan foto pengganti<small>Baris yang sudah punya foto tidak berubah. File <code>_merge.txt</code> otomatis diperbarui.</small></span>
+              </label>
+              <div class="ph-body hidden" id="phBody">
+                <div class="seg-ctl" role="radiogroup" aria-label="Sumber foto pengganti">
+                  <label><input type="radio" name="phsrc" value="builtin" checked /> Template bawaan</label>
+                  <label><input type="radio" name="phsrc" value="upload" /> Gambar sendiri</label>
+                </div>
+                <div id="phBuiltin">
+                  <div class="ph-flex">
+                    <img class="ph-prev" id="phBuiltinPrev" src="assets/foto-kosong-thumb.jpg" alt="Pratinjau template foto kosong" />
+                    <div class="ph-info">
+                      <div class="pf">foto-kosong.jpg</div>
+                      <div class="pd">4000 × 6000 px · otomatis tersedia di folder hasil_merge</div>
+                      <div class="ph-btns">
+                        <button class="btn sm" id="phDownloadTpl" type="button">Simpan salinan template</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="phUpload" class="hidden">
+                  <div class="ph-flex">
+                    <img class="ph-prev hidden" id="phUploadPrev" alt="Pratinjau foto pengganti" />
+                    <div class="ph-prev-empty" id="phUploadEmpty">belum ada</div>
+                    <div class="ph-info">
+                      <div class="pf" id="phUploadName">Belum ada gambar dipilih</div>
+                      <div class="pd" id="phUploadDims">Format JPG, PNG, TIF, PSD, WEBP, atau JFIF.</div>
+                      <div class="ph-btns">
+                        <button class="btn sm" id="phPickBtn" type="button">Pilih gambar</button>
+                        <button class="btn sm" id="phRemoveBtn" type="button" disabled>Hapus</button>
+                        <button class="btn sm" id="phCopyBtn" type="button" disabled>Simpan salinan</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="adv-col">
+              <div class="adv-title">Ekspor lintas PC &amp; pengaturan kolom</div>
+              <div class="adv-field-row">
+                <div class="field">
+                  <label for="imgColInput">Nama kolom foto di InDesign</label>
+                  <input type="text" id="imgColInput" value="@Foto" />
+                </div>
+                <div class="field">
+                  <label for="customFmtSel">Format simpan manual</label>
+                  <select id="customFmtSel">
+                    <option value="txt">.txt (Tab · Unicode, disarankan)</option>
+                    <option value="csv">.csv (Koma · Unicode)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="adv-actions">
+                <button class="btn" id="btnZip" type="button" disabled>Simpan paket lengkap ZIP (lintas PC)</button>
+                <button class="btn" id="btnSaveAs" type="button" disabled>Simpan salinan di tempat lain…</button>
+                <button class="btn" id="btnCopyMiss" type="button" disabled>Salin daftar bermasalah</button>
+              </div>
+              <div class="load-slot" id="zipLoading"></div>
+              <div class="micro-howto">
+                <b>Cara pakai di InDesign:</b> <em>Window → Utilities → Data Merge → Select Data Source</em> → pilih file <code>_merge.txt</code> dari folder <code>hasil_merge</code> → seret kolom <code>@Foto</code> ke frame gambar.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wait-bar hidden" id="waitBar"></div>
+
+      <!-- Bagian hasil pencocokan -->
+      <section id="hasilSection" class="hidden">
+        <div class="card results-card">
+          <div class="progress hidden" id="procBar"><i></i></div>
+
+          <!-- Strip filter tab ramping + cari + centang cepat dalam 1 area rapi -->
+          <div class="toolbar sticky">
+            <div class="chip-tabs" id="statChips" role="group" aria-label="Filter cepat berdasarkan status">
+              <button type="button" class="chip-tab all" data-chip="all">
+                <span>Semua</span> <b id="cntTotal">0</b>
+              </button>
+              <button type="button" class="chip-tab ok" data-chip="ok">
+                <span>Cocok</span> <b id="cntOk">0</b>
+              </button>
+              <button type="button" class="chip-tab info" data-chip="similar">
+                <span>Cek foto</span> <b id="cntSim">0</b>
+              </button>
+              <button type="button" class="chip-tab bad" data-chip="miss">
+                <span>Tanpa foto</span> <b id="cntMiss">0</b>
+              </button>
+              <button type="button" class="chip-tab warn" data-chip="date" id="chipDate">
+                <span>Tgl cek</span> <b id="cntDate">0</b>
+              </button>
+            </div>
+            <label class="todo-toggle">
+              <input type="checkbox" id="chkTodoOnly" />
+              <span>Perlu dicek saja</span>
+            </label>
+            <input type="text" id="searchBox" class="searchbox" placeholder="Cari… (Ctrl+F)" aria-label="Cari baris data" />
+            <button type="button" class="btn xs ghost hidden" id="btnClearFilter">Reset filter</button>
+            <div class="spacer"></div>
+            <span class="summary" id="matchSummary"></span>
+          </div>
+
+          <div class="tablewrap">
+            <table id="resTable">
+              <thead>
+                <tr>
+                  <th class="col-num">#</th>
+                  <th>Nama di data</th>
+                  <th>Foto</th>
+                  <th>Status</th>
+                  <th class="col-date hidden" id="thDate">Tanggal lahir</th>
+                  <th class="col-act">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+            <div class="empty hidden" id="emptyState">Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</div>
+          </div>
+
+          <div class="pager">
+            <span id="pageInfo"></span>
+            <button class="btn sm" id="pagePrev" type="button">← Sebelumnya</button>
+            <button class="btn sm" id="pageNext" type="button">Berikutnya →</button>
+          </div>
+
+          <details class="extras hidden" id="extraSection">
+            <summary>Foto di folder yang belum terpakai <span id="extraCount"></span></summary>
+            <p class="extras-desc">Foto ini ada di folder tetapi belum terhubung ke baris mana pun.</p>
+            <div class="chips" id="extraChips"></div>
+          </details>
+        </div>
+      </section>
+
+      <footer>
+        <span id="footerVer">© DuxyDux 2026 · DatDetDot Desktop · Rust Native · 100% Offline</span>
+      </footer>
+    </div>
+
+    <!-- Overlay seret-dan-lepas seluruh jendela -->
+    <div class="drop-overlay hidden" id="dropOverlay" aria-hidden="true">
+      <div class="drop-overlay-box">
+        <strong>Lepaskan di sini</strong>
+        <span>File Excel / CSV / TXT atau folder / file foto akan langsung diproses otomatis</span>
+      </div>
+    </div>
+
+    <!-- Modal 1: Lightbox Pratinjau Foto -->
+    <div class="modal-bk hidden" id="lightBk">
+      <div class="modal lightbox" role="dialog" aria-modal="true" aria-labelledby="lbName">
+        <div class="lb-top">
+          <div class="lb-head-main">
+            <h2 id="lbName">Pratinjau foto</h2>
+            <div class="lb-file" id="lbFile"></div>
+            <div class="lb-path" id="lbPath"></div>
+            <span class="badge lb-status" id="lbStatus"></span>
+          </div>
+          <button class="btn sm lb-close" id="lbClose" type="button">Tutup ✕</button>
+        </div>
+        <div class="lb-stage" id="lbStage">
+          <img class="lb-img" id="lbImg" alt="" draggable="false" />
+        </div>
+        <div class="lb-foot">
+          <div class="lb-nav">
+            <button class="btn sm" id="lbPrev" type="button">←</button>
+            <button class="btn sm" id="lbNext" type="button">→</button>
+          </div>
+          <div class="lb-zoom" role="group" aria-label="Zoom foto">
+            <button class="btn sm" id="lbZoomOut" type="button" aria-label="Perkecil">−</button>
+            <span class="lb-zoom-pct" id="lbZoomPct" aria-live="polite">100%</span>
+            <button class="btn sm" id="lbZoomIn" type="button" aria-label="Perbesar">+</button>
+            <button class="btn sm" id="lbZoomFit" type="button">Pas</button>
+          </div>
+          <span class="summary lb-count" id="lbCount"></span>
+          <div class="lb-actions">
+            <button class="btn sm confirm hidden" id="lbConfirm" type="button">✓ Benar</button>
+            <button class="btn sm ghost" id="lbUnassign" type="button">Lepas</button>
+            <button class="btn sm primary" id="lbChange" type="button">Ganti foto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Pilih Foto Manual -->
+    <div class="modal-bk hidden" id="pickerBk">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+        <h2 id="pickerTitle">Pilih foto</h2>
+        <p class="who" id="pickerWho"></p>
+        <input type="text" id="pickerSearch" placeholder="Cari nama file foto…" aria-label="Cari foto" />
+        <div class="plist" id="pickerList"></div>
+        <p class="plist-note" id="pickerNote"></p>
+        <div class="toolbar modal-foot">
+          <button class="btn hidden" id="pickerUnassign" type="button">Lepaskan foto</button>
+          <div class="spacer"></div>
+          <button class="btn" id="pickerClose" type="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Pengaturan Kolom (Nama & Tanggal Lahir) -->
+    <div class="modal-bk hidden" id="colModalBk">
+      <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="colModalTitle">
+        <h2 id="colModalTitle">Pilih kolom data</h2>
+        <p class="who">Tentukan kolom yang berisi nama (untuk dicocokkan ke foto) dan kolom tanggal lahir (opsional).</p>
+        <div class="field">
+          <label for="modalNameCol">Kolom nama</label>
+          <select id="modalNameCol"></select>
+        </div>
+        <div class="field">
+          <label for="modalDateCol">Kolom tanggal lahir <span class="hint">— opsional</span></label>
+          <select id="modalDateCol"></select>
+        </div>
+        <div class="toolbar modal-foot">
+          <div class="spacer"></div>
+          <button class="btn" id="colModalCancel" type="button">Batal</button>
+          <button class="btn primary" id="colModalSave" type="button">Terapkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Edit Tanggal Lahir Baris -->
+    <div class="modal-bk hidden" id="dateModalBk">
+      <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+        <h2 id="dateModalTitle">Edit tanggal lahir</h2>
+        <p class="who" id="dateModalWho"></p>
+        <div class="field">
+          <label for="dateModalInput">Tanggal baru <span class="hint">— contoh: 21-08-2000, 21 Agustus 2000, atau Makassar, 21-08-2000</span></label>
+          <input type="text" id="dateModalInput" placeholder="Masukkan tanggal…" />
+        </div>
+        <div class="date-modal-orig" id="dateModalOrig"></div>
+        <div class="date-modal-err hidden" id="dateModalErr"></div>
+        <div class="toolbar modal-foot">
+          <button class="btn ghost" id="dateModalReset" type="button">Kembalikan asli</button>
+          <div class="spacer"></div>
+          <button class="btn" id="dateModalCancel" type="button">Batal</button>
+          <button class="btn primary" id="dateModalSave" type="button">Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 5: Semua Data (Pratinjau isi _merge.txt) -->
+    <div class="modal-bk hidden" id="allDataBk">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="allDataTitle">
+        <div class="alldata-head">
+          <div>
+            <h2 id="allDataTitle">Semua data hasil Data Merge</h2>
+            <p class="who" id="allDataSub">Isi persis yang tersimpan di file _merge.txt (baris diabaikan tidak disertakan).</p>
+          </div>
+          <button class="btn sm" id="allDataClose" type="button">Tutup ✕</button>
+        </div>
+        <div class="toolbar alldata-tools">
+          <input type="text" id="allDataSearch" class="searchbox" placeholder="Cari teks di semua kolom…" aria-label="Cari di semua data" />
+          <div class="spacer"></div>
+          <span class="summary" id="allDataInfo"></span>
+        </div>
+        <div class="alldata-wrap">
+          <table class="alldata-table">
+            <thead id="allDataHead"></thead>
+            <tbody id="allDataBody"></tbody>
+          </table>
+        </div>
+        <div class="pager alldata-pager">
+          <span id="allDataPageInfo"></span>
+          <button class="btn sm" id="allDataPrev" type="button">← Sebelumnya</button>
+          <button class="btn sm" id="allDataNext" type="button">Berikutnya →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="js/eye-tracker.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

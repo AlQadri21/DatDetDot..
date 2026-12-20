@@ -1,0 +1,40 @@
+[package]
+name = "datdetdot"
+version = "2.2.0"
+description = "DatDetDot — Cocokkan Nama Excel & Foto untuk Data Merge Adobe InDesign"
+authors = ["DuxyDux"]
+edition = "2021"
+
+[lib]
+name = "datdetdot_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
+umya-spreadsheet = "2"
+calamine = "0.40"
+csv = "1"
+encoding_rs = "0.8"
+walkdir = "2"
+unicode-normalization = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "gif", "bmp"] }
+kamadak-exif = "0.5"
+zip = { version = "2", default-features = false }
+lru = "0.12"
+rayon = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
